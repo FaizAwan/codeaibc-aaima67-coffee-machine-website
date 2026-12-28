@@ -1,2 +1,5 @@
-# codeaibc-aaima67-coffee-machine-website
-coffee-machine-website by Aaima Aamir
+# coffee-machine-website
+
+Built by **Aaima Aamir** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/aaima67/coffee-machine-website/

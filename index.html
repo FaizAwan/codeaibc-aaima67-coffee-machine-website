@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>VELA Uno — The café just moved into your kitchen</title>
+<meta name="description" content="Vela Uno: real 9-bar espresso, velvet steamed milk and café crema at home, in 45 seconds." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,600&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --ink:#3d2318; --ink-soft:rgba(61,35,24,.72);
+    --red:#b23a26; --cream:#f7ecd7;
+    --m:#b23a26; --m-dark:#8e2c1c; --m-light:#cf5a3e;
+    --bottom-pad:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  html{ scroll-behavior:smooth; }
+  body{
+    font-family:"Archivo",system-ui,sans-serif;
+    background:#f2e4cb; color:var(--ink);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body[data-s="1"],body[data-s="3"],body[data-s="4"],body[data-s="7"]{
+    --ink:#fff3e2; --ink-soft:rgba(255,243,226,.78);
+  }
+  ::selection{ background:var(--red); color:var(--cream); }
+  button{ font:inherit; cursor:pointer; min-height:2.25rem; }
+  a{ color:inherit; }
+
+  /* ---------- fixed chrome ---------- */
+  .grain{
+    position:fixed; inset:0; z-index:40; pointer-events:none; opacity:.5; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .vignette{ position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(43,20,8,.20) 100%); }
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    padding:calc(.9rem + env(safe-area-inset-top,0px)) clamp(1rem,4vw,2.6rem) .9rem;
+    color:var(--ink); transition:color .6s ease;
+  }
+  .logo{ font-family:"Rozha One",serif; font-size:1.55rem; letter-spacing:.14em; line-height:1; }
+  .logo small{ display:block; font-family:"Archivo",sans-serif; font-size:.58rem; font-weight:700;
+    letter-spacing:.42em; margin-top:.28rem; opacity:.75; }
+  .nav-links{ display:flex; gap:1.6rem; }
+  .nav-links button{
+    background:none; border:0; color:inherit; font-size:.8rem; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase; padding:.5rem .2rem; opacity:.85;
+  }
+  .nav-links button:hover{ opacity:1; text-decoration:underline; text-underline-offset:5px; }
+  .btn{
+    display:inline-flex; align-items:center; gap:.55rem; border:0; border-radius:999px;
+    padding:.85rem 1.5rem; font-weight:800; font-size:.95rem; letter-spacing:.01em;
+    background:var(--ink); color:var(--cream); text-decoration:none;
+    transition:transform .25s ease, background .4s ease, color .4s ease, box-shadow .25s ease;
+    box-shadow:0 14px 30px -12px rgba(43,20,8,.55);
+  }
+  body[data-s="1"] .btn,body[data-s="3"] .btn,body[data-s="4"] .btn,body[data-s="7"] .btn{
+    background:var(--cream); color:#3d2318;
+  }
+  .btn:hover{ transform:translateY(-2px) scale(1.02); }
+  .btn:active{ transform:scale(.98); }
+  .btn-red{ background:var(--red) !important; color:#fff3e2 !important; }
+  .btn-ghost{
+    background:transparent !important; color:var(--ink) !important;
+    box-shadow:inset 0 0 0 2px currentColor; backdrop-filter:blur(4px);
+  }
+  nav .btn{ padding:.65rem 1.25rem; font-size:.88rem; }
+
+  .dots{
+    position:fixed; right:clamp(.7rem,2vw,1.6rem); top:50%; transform:translateY(-50%);
+    z-index:50; display:flex; flex-direction:column; gap:.35rem;
+  }
+  .dots button{
+    width:2rem; height:2rem; border:0; background:none; display:grid; place-items:center; padding:0;
+  }
+  .dots i{ width:8px; height:8px; border-radius:50%; background:var(--ink); opacity:.3;
+    transition:all .35s ease; display:block; }
+  .dots button.on i{ opacity:1; transform:scale(1.55); }
+  .progress{ position:fixed; left:0; top:0; height:4px; z-index:60; background:var(--red); width:0; }
+
+  /* ---------- sticky stage ---------- */
+  .stage{
+    position:sticky; top:0; height:100vh; height:100dvh; z-index:2;
+    overflow:hidden; display:grid; place-items:center;
+  }
+  .floor{
+    position:absolute; left:-20%; right:-20%; bottom:-6%; height:34%;
+    background:
+      repeating-conic-gradient(rgba(61,35,24,.16) 0% 25%, rgba(255,246,228,.20) 0% 50%)
+      0 0/110px 110px;
+    transform:perspective(620px) rotateX(63deg); transform-origin:bottom;
+    opacity:.35; transition:opacity .8s ease;
+    -webkit-mask-image:linear-gradient(to top, #000 55%, transparent);
+            mask-image:linear-gradient(to top, #000 55%, transparent);
+  }
+  body[data-s="2"] .floor{ opacity:.85; }
+  body[data-s="0"] .floor,body[data-s="6"] .floor{ opacity:.5; }
+  body[data-s="3"] .floor,body[data-s="7"] .floor{ opacity:.14; }
+
+  .word{
+    position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
+    font-family:"Rozha One",serif; font-size:clamp(7.5rem,27vw,24rem); line-height:.92;
+    letter-spacing:.005em; white-space:nowrap; pointer-events:none; user-select:none;
+    opacity:0; will-change:transform,opacity;
+  }
+  .word.outline{ color:transparent; -webkit-text-stroke:3px rgba(178,58,38,.75); }
+  .word.outline-cream{ color:transparent; -webkit-text-stroke:3px rgba(247,236,215,.5); }
+
+  .machine-wrap{
+    position:relative; z-index:3; width:clamp(300px,36vw,452px);
+    will-change:transform; filter:drop-shadow(0 42px 42px rgba(43,20,8,.35));
+  }
+  .machine-wrap svg{ width:100%; height:auto; display:block; overflow:visible; }
+  .body-fill{ fill:var(--m); transition:fill .7s ease; }
+  .body-dark{ fill:var(--m-dark); transition:fill .7s ease; }
+  .body-light{ fill:var(--m-light); transition:fill .7s ease; }
+  #needle{ transform:rotate(-54deg); transform-origin:182px 212px;
+    transition:transform 1.4s cubic-bezier(.2,1.4,.3,1); }
+  body[data-s="3"] #needle,body[data-s="4"] #needle{ transform:rotate(38deg); }
+  .stream{ opacity:0; transition:opacity .5s ease; stroke-dasharray:7 5; }
+  body[data-s="4"] .stream{ opacity:1; animation:pour .45s linear infinite; }
+  @keyframes pour{ to{ stroke-dashoffset:-12; } }
+  .crema{ opacity:.25; transition:opacity .8s ease; }
+  body[data-s="4"] .crema,body[data-s="5"] .crema,body[data-s="6"] .crema,body[data-s="7"] .crema{ opacity:1; }
+  .steam{ opacity:0; transition:opacity .8s ease; }
+  body[data-s="4"] .steam,body[data-s="5"] .steam,body[data-s="7"] .steam{ opacity:.85; }
+  .steam path{ animation:rise 2.6s ease-in-out infinite; }
+  .steam path:nth-child(2){ animation-delay:1.2s; }
+  @keyframes rise{ 0%,100%{ transform:translateY(0); opacity:.5;} 50%{ transform:translateY(-7px); opacity:1;} }
+  .power-light{ animation:glow 2.2s ease-in-out infinite; }
+  @keyframes glow{ 0%,100%{ opacity:.65;} 50%{ opacity:1;} }
+
+  .prop{
+    position:absolute; z-index:3; opacity:0; pointer-events:none;
+    transition:opacity .7s ease, transform .9s cubic-bezier(.2,.9,.25,1);
+    filter:drop-shadow(0 30px 30px rgba(43,20,8,.35));
+  }
+  .prop svg{ width:100%; height:auto; display:block; overflow:visible; }
+  .prop-dose{ left:6vw; top:15vh; width:min(32vw,330px); transform:translateY(46px) rotate(-14deg); }
+  body[data-s="1"] .prop-dose{ opacity:1; transform:translateY(0) rotate(-8deg); }
+  .prop-tamp{ right:8vw; top:13vh; width:min(24vw,240px); transform:translateY(-30px); }
+  body[data-s="2"] .prop-tamp{ opacity:1; transform:translateY(0); }
+  body[data-s="2"] .prop-tamp svg{ animation:press 1.6s ease-in-out infinite; }
+  @keyframes press{ 0%,100%{ transform:translateY(0);} 45%{ transform:translateY(20px);} 60%{ transform:translateY(20px);} }
+  .prop-latte{ left:5vw; top:17vh; width:min(34vw,360px); transform:translateY(50px) rotate(10deg) scale(.92); }
+  body[data-s="5"] .prop-latte{ opacity:1; transform:translateY(0) rotate(0) scale(1); }
+  body[data-s="5"] .prop-latte svg{ animation:slowspin 26s linear infinite; }
+  @keyframes slowspin{ to{ transform:rotate(360deg);} }
+
+  .bean{ position:absolute; z-index:2; opacity:0; transition:opacity .8s ease; pointer-events:none; }
+  body[data-s="0"] .bean,body[data-s="1"] .bean{ opacity:.9; }
+  .bean svg{ display:block; animation:floaty 5s ease-in-out infinite; }
+  @keyframes floaty{ 0%,100%{ transform:translateY(0) rotate(var(--r,0deg));}
+                     50%{ transform:translateY(-14px) rotate(var(--r,0deg));} }
+
+  /* ---------- scrolling sections ---------- */
+  .sections{ position:relative; z-index:5; margin-top:-100vh; margin-top:-100dvh; }
+  section{
+    min-height:100vh; min-height:100dvh; position:relative; pointer-events:none;
+    padding:6.5rem clamp(1.2rem,5vw,4.5rem) calc(3.2rem + var(--bottom-pad));
+  }
+  section .copy{ position:absolute; max-width:27rem; color:var(--ink); transition:color .6s ease; }
+  .copy.left{ left:clamp(1.2rem,5vw,4.5rem); bottom:calc(3.4rem + var(--bottom-pad)); }
+  .copy.right{ right:clamp(1.2rem,5vw,4.5rem); bottom:calc(3.4rem + var(--bottom-pad)); text-align:right; }
+  .copy.right p{ margin-left:auto; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:.6rem; font-size:.72rem; font-weight:800;
+    letter-spacing:.34em; text-transform:uppercase; margin-bottom:1rem;
+  }
+  .eyebrow::before{ content:""; width:2.2rem; height:2px; background:currentColor; opacity:.7; }
+  .copy.right .eyebrow{ flex-direction:row-reverse; }
+  body[data-s="1"] .copy,body[data-s="3"] .copy,body[data-s="4"] .copy,body[data-s="7"] .copy{
+    text-shadow:0 2px 20px rgba(20,8,2,.55), 0 1px 4px rgba(20,8,2,.5);
+  }
+  h1,h2{
+    font-family:"Rozha One",serif; font-weight:400; line-height:1.02;
+    font-size:clamp(2.5rem,5.4vw,4.3rem); letter-spacing:.002em;
+  }
+  h1 em,h2 em{ font-family:"Fraunces",serif; font-style:italic; font-weight:600; }
+  .copy p{
+    margin-top:1.05rem; font-size:clamp(1rem,1.35vw,1.13rem); line-height:1.55;
+    color:var(--ink-soft); max-width:24rem; transition:color .6s ease;
+  }
+  .cta-row{ display:flex; flex-wrap:wrap; gap:.8rem; margin-top:1.7rem; pointer-events:auto; }
+  .copy.right .cta-row{ justify-content:flex-end; }
+  .price-tag{ font-family:"Fraunces",serif; font-style:italic; font-size:1.15rem; }
+  .price-tag s{ opacity:.55; margin-right:.35rem; }
+  .stat{
+    position:absolute; top:16vh; color:var(--ink); transition:color .6s ease; text-align:center;
+  }
+  .stat b{ font-family:"Rozha One",serif; font-weight:400; font-size:clamp(2.6rem,5vw,4rem); display:block; line-height:1; }
+  .stat span{ font-size:.7rem; font-weight:800; letter-spacing:.3em; text-transform:uppercase; opacity:.75; }
+  .stat.left{ left:clamp(1.2rem,6vw,5.5rem); }
+  .stat.right{ right:clamp(1.2rem,6vw,5.5rem); }
+  .scroll-hint{
+    position:absolute; left:50%; bottom:calc(1.1rem + var(--bottom-pad)); transform:translateX(-50%);
+    font-size:.68rem; font-weight:800; letter-spacing:.36em; text-transform:uppercase;
+    color:var(--ink); opacity:.65; display:flex; flex-direction:column; align-items:center; gap:.45rem;
+    transition:color .6s ease;
+  }
+  .scroll-hint i{ width:1px; height:2.1rem; background:currentColor; display:block;
+    animation:drip 1.8s ease-in-out infinite; transform-origin:top; }
+  @keyframes drip{ 0%{ transform:scaleY(0);} 55%{ transform:scaleY(1);} 100%{ transform:scaleY(0); transform-origin:bottom;} }
+
+  /* finishes panel */
+  .finish-panel{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(2rem + var(--bottom-pad)); width:min(94vw,40rem);
+    pointer-events:auto; text-align:center; color:#3d2318;
+    background:rgba(250,242,226,.82); backdrop-filter:blur(14px);
+    border:1px solid rgba(61,35,24,.14); border-radius:1.6rem;
+    padding:1.35rem 1.5rem 1.5rem; box-shadow:0 30px 60px -25px rgba(43,20,8,.5);
+  }
+  .finish-panel h2{ font-size:clamp(1.7rem,4vw,2.4rem); }
+  .finish-name{ font-family:"Fraunces",serif; font-style:italic; font-size:1.2rem; margin-top:.35rem; }
+  .swatches{ display:flex; justify-content:center; gap:1rem; margin:1.1rem 0 1.25rem; flex-wrap:wrap; }
+  .swatch{
+    width:3.4rem; height:3.4rem; border-radius:50%; border:3px solid rgba(255,255,255,.9);
+    box-shadow:0 8px 18px -6px rgba(43,20,8,.5), inset 0 -8px 14px rgba(0,0,0,.22), inset 0 6px 10px rgba(255,255,255,.45);
+    transition:transform .25s ease, outline-color .25s ease; outline:3px solid transparent; outline-offset:3px;
+    padding:0;
+  }
+  .swatch:hover{ transform:translateY(-3px) scale(1.06); }
+  .swatch[aria-pressed="true"]{ outline-color:var(--red); transform:scale(1.1); }
+  .finish-row{ display:flex; align-items:center; justify-content:center; gap:1.2rem; flex-wrap:wrap; }
+  .finish-price{ font-family:"Rozha One",serif; font-size:1.9rem; }
+  .finish-price s{ font-size:1.1rem; opacity:.5; margin-right:.4rem; font-family:"Archivo",sans-serif; }
+
+  /* final */
+  .specs{
+    position:absolute; left:50%; transform:translateX(-50%);
+    bottom:calc(1.4rem + var(--bottom-pad)); width:min(96vw,62rem);
+    display:flex; justify-content:center; gap:clamp(.8rem,3.4vw,2.6rem); flex-wrap:wrap;
+    color:var(--ink); transition:color .6s ease; text-align:center;
+  }
+  .specs div b{ font-family:"Rozha One",serif; font-weight:400; font-size:1.35rem; display:block; }
+  .specs div span{ font-size:.64rem; font-weight:800; letter-spacing:.26em; text-transform:uppercase; opacity:.7; }
+  section.final .copy{ bottom:calc(7.4rem + var(--bottom-pad)); }
+  .perks{ display:flex; gap:.55rem; flex-wrap:wrap; margin-top:1.4rem; pointer-events:auto; }
+  .perk{
+    font-size:.78rem; font-weight:700; letter-spacing:.04em; padding:.5rem .9rem; border-radius:999px;
+    box-shadow:inset 0 0 0 1.5px currentColor; opacity:.92;
+  }
+  footer{
+    position:relative; z-index:5; background:#1d1713; color:#cbb99e; text-align:center;
+    padding:2.2rem 1.2rem calc(2.2rem + var(--bottom-pad)); font-size:.85rem; line-height:1.7;
+  }
+  footer .logo{ color:#f7ecd7; margin-bottom:.5rem; }
+
+  /* ---------- order drawer ---------- */
+  .scrim{
+    position:fixed; inset:0; z-index:80; background:rgba(29,17,10,.55); backdrop-filter:blur(3px);
+    opacity:0; pointer-events:none; transition:opacity .35s ease;
+  }
+  .scrim.open{ opacity:1; pointer-events:auto; }
+  .drawer{
+    position:fixed; z-index:90; right:0; top:0; bottom:0; width:min(92vw,24rem);
+    background:#faf2e2; color:#3d2318; padding:calc(1.6rem + env(safe-area-inset-top,0px)) 1.6rem calc(1.6rem + var(--bottom-pad));
+    transform:translateX(105%); transition:transform .45s cubic-bezier(.2,.9,.25,1);
+    display:flex; flex-direction:column; box-shadow:-30px 0 60px rgba(0,0,0,.35);
+  }
+  .drawer.open{ transform:translateX(0); }
+  .drawer h3{ font-family:"Rozha One",serif; font-weight:400; font-size:1.9rem; line-height:1.1; }
+  .drawer .sub{ font-family:"Fraunces",serif; font-style:italic; margin-top:.4rem; opacity:.8; }
+  .drawer-close{
+    position:absolute; top:calc(1rem + env(safe-area-inset-top,0px)); right:1rem;
+    width:2.6rem; height:2.6rem; border-radius:50%; border:0; background:rgba(61,35,24,.08);
+    font-size:1.15rem; line-height:1;
+  }
+  .order-line{
+    display:flex; align-items:center; gap:1rem; margin-top:1.8rem; padding:1rem;
+    background:#fffaf0; border:1px solid rgba(61,35,24,.12); border-radius:1.1rem;
+  }
+  .order-chip{ width:2.9rem; height:2.9rem; border-radius:50%; flex:none;
+    box-shadow:inset 0 -7px 12px rgba(0,0,0,.22), inset 0 5px 9px rgba(255,255,255,.45);
+    transition:background .5s ease; }
+  .order-line b{ display:block; font-size:1.02rem; }
+  .order-line span{ font-size:.86rem; opacity:.72; }
+  .qty{ display:flex; align-items:center; gap:.9rem; margin-top:1.5rem; }
+  .qty button{
+    width:2.7rem; height:2.7rem; border-radius:50%; border:0; background:#3d2318; color:#f7ecd7;
+    font-size:1.25rem; line-height:1;
+  }
+  .qty b{ font-size:1.25rem; min-width:1.6rem; text-align:center; }
+  .qty span{ margin-left:auto; font-size:.78rem; font-weight:800; letter-spacing:.22em; text-transform:uppercase; opacity:.65; }
+  .total-row{
+    display:flex; justify-content:space-between; align-items:baseline; margin-top:auto;
+    padding-top:1.3rem; border-top:2px dashed rgba(61,35,24,.25);
+  }
+  .total-row span{ font-size:.78rem; font-weight:800; letter-spacing:.24em; text-transform:uppercase; opacity:.7; }
+  .total-row b{ font-family:"Rozha One",serif; font-weight:400; font-size:2.2rem; }
+  .drawer .btn{ justify-content:center; width:100%; margin-top:1.1rem; padding:1.05rem; font-size:1.02rem; }
+  .drawer .fine{ font-size:.8rem; line-height:1.55; opacity:.68; margin-top:.9rem; text-align:center; }
+  .toast{
+    position:fixed; left:50%; bottom:calc(1.4rem + var(--bottom-pad)); transform:translate(-50%,140%);
+    z-index:100; background:#3d2318; color:#f7ecd7; padding:.9rem 1.4rem; border-radius:999px;
+    font-weight:700; font-size:.92rem; box-shadow:0 20px 40px -14px rgba(0,0,0,.55);
+    transition:transform .45s cubic-bezier(.2,1.2,.3,1); max-width:92vw; text-align:center;
+  }
+  .toast.show{ transform:translate(-50%,0); }
+
+  /* ---------- mobile ---------- */
+  @media (max-width:680px){
+    .nav-links{ display:none; }
+    .machine-wrap{ width:min(76vw,340px); }
+    .word{ font-size:clamp(6rem,30vw,10rem); top:36%; }
+    section .copy{ max-width:none; left:1.2rem; right:1.2rem; }
+    .eyebrow{
+      background:rgba(250,242,226,.78); backdrop-filter:blur(6px);
+      padding:.45rem .8rem .45rem .65rem; border-radius:999px;
+      font-size:.64rem; letter-spacing:.22em; white-space:nowrap;
+    }
+    .eyebrow::before{ width:1.3rem; }
+    body[data-s="1"] .eyebrow,body[data-s="3"] .eyebrow,
+    body[data-s="4"] .eyebrow,body[data-s="7"] .eyebrow{ background:rgba(29,17,10,.42); }
+    .copy.left,.copy.right{ left:1.2rem; right:1.2rem; bottom:calc(2.6rem + var(--bottom-pad)); text-align:left; }
+    .copy.right p{ margin-left:0; }
+    .copy.right .eyebrow{ flex-direction:row; }
+    .copy.right .cta-row{ justify-content:flex-start; }
+    h1,h2{ font-size:clamp(2.15rem,10.5vw,2.9rem); }
+    .copy p{ font-size:1rem; max-width:21rem; }
+    .stat{ top:11.5vh; }
+    .stat b{ font-size:2.3rem; }
+    .prop-dose{ left:50%; margin-left:-26vw; top:9vh; width:52vw; }
+    .prop-tamp{ right:6vw; top:10vh; width:34vw; }
+    .prop-latte{ left:50%; margin-left:-30vw; top:8.5vh; width:60vw; }
+    .dots{ right:.35rem; }
+    .scroll-hint{ display:none; }
+    .finish-panel{ bottom:calc(1rem + var(--bottom-pad)); padding:1.1rem 1rem 1.2rem; }
+    .specs{ gap:.55rem; bottom:calc(1rem + var(--bottom-pad)); flex-wrap:nowrap; width:98vw; }
+    .specs div b{ font-size:.98rem; white-space:nowrap; }
+    .specs div span{ font-size:.52rem; letter-spacing:.13em; white-space:nowrap; }
+    section.final .copy{ bottom:calc(5.6rem + var(--bottom-pad)); }
+    .drawer{ width:100vw; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{ scroll-behavior:auto; }
+    *,*::before,*::after{ animation-duration:.001s !important; transition-duration:.001s !important; }
+  }
+  @media print{
+    nav,.dots,.progress,.grain,.vignette,.scrim,.drawer,.toast,.scroll-hint{ display:none !important; }
+    .stage{ position:relative; }
+    .sections{ margin-top:0; }
+    section{ min-height:auto; page-break-inside:avoid; }
+    section .copy,.finish-panel,.specs{ position:static; transform:none; margin:1rem 0; }
+  }
+</style>
+</head>
+<body data-s="0">
+<div class="progress" id="progress"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<nav aria-label="Main">
+  <div class="logo">VELA<small>LA CREMA · UNO</small></div>
+  <div class="nav-links">
+    <button type="button" data-go="1">The Dose</button>
+    <button type="button" data-go="3">Pressure</button>
+    <button type="button" data-go="4">The Pull</button>
+    <button type="button" data-go="6">Finishes</button>
+  </div>
+  <button class="btn btn-red" type="button" data-buy>Buy — $449</button>
+</nav>
+
+<div class="dots" id="dots" aria-label="Sections"></div>
+
+<!-- ============ STICKY STAGE ============ -->
+<div class="stage" id="stage" aria-hidden="true">
+  <div class="floor"></div>
+
+  <div class="word" data-w="0" style="color:#b23a26">VELA</div>
+  <div class="word" data-w="1" style="color:rgba(246,217,184,.92)">18g</div>
+  <div class="word" data-w="2" style="color:#b23a26">TAMP</div>
+  <div class="word" data-w="3" style="color:#d9b36a">9&nbsp;bar</div>
+  <div class="word" data-w="4" style="color:rgba(242,200,148,.95)">PULL</div>
+  <div class="word" data-w="5" style="color:#b23a26">SILK</div>
+  <div class="word outline" data-w="6">VELA</div>
+  <div class="word outline-cream" data-w="7">VELA</div>
+
+  <!-- floating beans -->
+  <div class="bean" style="left:12vw;top:24vh"><svg width="34" height="46" viewBox="0 0 34 46" style="--r:-24deg"><ellipse cx="17" cy="23" rx="15" ry="21" fill="#5a3420"/><path d="M17 4 C10 16 24 30 17 42" stroke="#33200f" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="bean" style="right:13vw;top:20vh"><svg width="26" height="36" viewBox="0 0 34 46" style="--r:30deg;animation-delay:1.1s"><ellipse cx="17" cy="23" rx="15" ry="21" fill="#6b3f24"/><path d="M17 4 C10 16 24 30 17 42" stroke="#3a2312" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="bean" style="right:19vw;bottom:22vh"><svg width="22" height="30" viewBox="0 0 34 46" style="--r:12deg;animation-delay:2s"><ellipse cx="17" cy="23" rx="15" ry="21" fill="#4e2c18"/><path d="M17 4 C10 16 24 30 17 42" stroke="#2c1a0c" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg></div>
+
+  <!-- dose prop: portafilter from above -->
+  <div class="prop prop-dose">
+    <svg viewBox="0 0 340 340">
+      <defs><radialGradient id="grounds" cx="42%" cy="38%"><stop offset="0%" stop-color="#6b4126"/><stop offset="100%" stop-color="#3c2212"/></radialGradient></defs>
+      <rect x="196" y="196" width="128" height="34" rx="17" fill="#8a5a33" transform="rotate(38 196 213)"/>
+      <rect x="196" y="196" width="128" height="12" rx="6" fill="#a9713f" transform="rotate(38 196 213)"/>
+      <circle cx="150" cy="150" r="118" fill="#c9c2b8"/>
+      <circle cx="150" cy="150" r="118" fill="none" stroke="#8f887d" stroke-width="3"/>
+      <circle cx="150" cy="150" r="100" fill="#a49c90"/>
+      <circle cx="150" cy="150" r="92" fill="url(#grounds)"/>
+      <g fill="#7d4e2a"><circle cx="110" cy="110" r="5"/><circle cx="170" cy="96" r="4"/><circle cx="196" cy="150" r="5"/><circle cx="128" cy="188" r="4"/><circle cx="86" cy="160" r="4"/><circle cx="158" cy="140" r="3.4"/><circle cx="190" cy="196" r="3.6"/><circle cx="104" cy="206" r="3.2"/></g>
+      <g fill="#2e1a0c"><circle cx="140" cy="120" r="3"/><circle cx="182" cy="176" r="3"/><circle cx="98" cy="134" r="2.6"/><circle cx="166" cy="212" r="2.8"/></g>
+      <path d="M70 96 A96 96 0 0 1 150 54" stroke="rgba(255,255,255,.65)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- tamp prop -->
+  <div class="prop prop-tamp">
+    <svg viewBox="0 0 240 300">
+      <defs><linearGradient id="tamperWood" x1="0" x2="1"><stop offset="0%" stop-color="#a9713f"/><stop offset="55%" stop-color="#8a5a33"/><stop offset="100%" stop-color="#6e4525"/></linearGradient></defs>
+      <path d="M120 18 C158 18 172 52 166 92 C161 124 142 140 134 162 L106 162 C98 140 79 124 74 92 C68 52 82 18 120 18 Z" fill="url(#tamperWood)"/>
+      <ellipse cx="98" cy="66" rx="13" ry="34" fill="rgba(255,255,255,.22)" transform="rotate(-9 98 66)"/>
+      <rect x="100" y="160" width="40" height="34" fill="#b9b1a4"/>
+      <path d="M34 236 L206 236 L196 196 L44 196 Z" fill="#d8d2c6"/>
+      <path d="M34 236 L206 236 L202 252 L38 252 Z" fill="#9d968a"/>
+      <ellipse cx="120" cy="252" rx="82" ry="10" fill="#7d766b"/>
+      <ellipse cx="120" cy="282" rx="92" ry="12" fill="rgba(61,35,24,.28)"/>
+    </svg>
+  </div>
+
+  <!-- latte prop -->
+  <div class="prop prop-latte">
+    <svg viewBox="0 0 380 380">
+      <defs><radialGradient id="latteTop" cx="45%" cy="42%"><stop offset="0%" stop-color="#d99e5f"/><stop offset="70%" stop-color="#bc7a3e"/><stop offset="100%" stop-color="#9c5c28"/></radialGradient></defs>
+      <circle cx="180" cy="190" r="168" fill="#f3e3c8"/>
+      <circle cx="180" cy="190" r="168" fill="none" stroke="rgba(120,74,40,.35)" stroke-width="3"/>
+      <circle cx="180" cy="190" r="132" fill="#fffaf0"/>
+      <path d="M306 150 C352 158 352 224 304 232" fill="none" stroke="#fffaf0" stroke-width="20" stroke-linecap="round"/>
+      <circle cx="180" cy="190" r="112" fill="url(#latteTop)"/>
+      <g fill="rgba(255,248,232,.95)">
+        <path d="M180 262 C150 224 128 206 128 178 C128 152 152 140 180 160 C208 140 232 152 232 178 C232 206 210 224 180 262 Z"/>
+      </g>
+      <g stroke="#c98a4b" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8">
+        <path d="M146 176 C162 190 198 190 214 176"/>
+        <path d="M154 198 C168 210 192 210 206 198"/>
+      </g>
+      <path d="M180 108 C176 132 176 148 180 164" stroke="rgba(255,248,232,.9)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- ============ THE MACHINE ============ -->
+  <div class="machine-wrap" id="machine">
+    <svg viewBox="0 0 480 580" role="img" aria-label="Vela Uno espresso machine">
+      <defs>
+        <linearGradient id="steel" x1="0" x2="1">
+          <stop offset="0%" stop-color="#efe6d8"/><stop offset="38%" stop-color="#d9cfc0"/>
+          <stop offset="62%" stop-color="#f4ecdd"/><stop offset="100%" stop-color="#c6bba9"/>
+        </linearGradient>
+        <linearGradient id="chrome" x1="0" x2="1">
+          <stop offset="0%" stop-color="#8f887d"/><stop offset="35%" stop-color="#e8e2d6"/>
+          <stop offset="60%" stop-color="#a49c90"/><stop offset="100%" stop-color="#6f695f"/>
+        </linearGradient>
+        <linearGradient id="sheen" x1="0" x2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,.34)"/><stop offset="30%" stop-color="rgba(255,255,255,0)"/>
+          <stop offset="78%" stop-color="rgba(0,0,0,0)"/><stop offset="100%" stop-color="rgba(0,0,0,.30)"/>
+        </linearGradient>
+        <clipPath id="bodyClip"><rect x="105" y="118" width="270" height="392" rx="40"/></clipPath>
+      </defs>
+
+      <ellipse cx="240" cy="548" rx="158" ry="17" fill="rgba(43,20,8,.30)"/>
+
+      <!-- bean hopper -->
+      <rect x="184" y="24" width="112" height="18" rx="9" fill="#2e2019"/>
+      <path d="M194 42 L286 42 L272 112 L208 112 Z" fill="#46301f"/>
+      <g>
+        <ellipse cx="222" cy="66" rx="13" ry="17" fill="#6b3f24" transform="rotate(-18 222 66)"/>
+        <ellipse cx="252" cy="58" rx="13" ry="17" fill="#5a3420" transform="rotate(14 252 58)"/>
+        <ellipse cx="238" cy="88" rx="13" ry="17" fill="#7d4a28" transform="rotate(-8 238 88)"/>
+        <ellipse cx="264" cy="86" rx="11" ry="15" fill="#4e2c18" transform="rotate(24 264 86)"/>
+        <ellipse cx="216" cy="92" rx="11" ry="15" fill="#5a3420" transform="rotate(10 216 92)"/>
+      </g>
+      <path d="M202 48 L216 48 L210 104 L200 104 Z" fill="rgba(255,255,255,.16)"/>
+      <rect x="220" y="108" width="40" height="18" rx="4" fill="#3a2a20"/>
+
+      <!-- steam wand + knobs -->
+      <path d="M116 306 C82 344 76 402 94 456" fill="none" stroke="url(#chrome)" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="96" cy="462" r="8" fill="#4c463f"/>
+      <circle cx="104" cy="238" r="19" fill="#2e2019"/>
+      <circle cx="104" cy="238" r="19" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+      <path d="M92 226 L116 250 M116 226 L92 250" stroke="#57463a" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="376" cy="238" r="19" fill="#2e2019"/>
+      <path d="M364 226 L388 250 M388 226 L364 250" stroke="#57463a" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- body -->
+      <rect class="body-fill" x="105" y="118" width="270" height="392" rx="40"/>
+      <g clip-path="url(#bodyClip)">
+        <rect x="105" y="118" width="270" height="392" fill="url(#sheen)"/>
+        <rect class="body-dark" x="330" y="118" width="45" height="392" opacity=".55"/>
+        <rect class="body-light" x="105" y="118" width="270" height="20" opacity=".8"/>
+      </g>
+      <!-- cup warmer rails -->
+      <g stroke="rgba(255,246,228,.75)" stroke-width="4" stroke-linecap="round">
+        <line x1="140" y1="136" x2="340" y2="136"/><line x1="140" y1="146" x2="340" y2="146" opacity=".55"/>
+      </g>
+
+      <!-- front panel -->
+      <rect x="132" y="156" width="216" height="296" rx="26" fill="url(#steel)"/>
+      <rect x="132" y="156" width="216" height="296" rx="26" fill="none" stroke="rgba(61,35,24,.22)" stroke-width="2"/>
+
+      <!-- gauge -->
+      <circle cx="182" cy="212" r="45" fill="#2e2019"/>
+      <circle cx="182" cy="212" r="45" fill="none" stroke="url(#chrome)" stroke-width="5"/>
+      <circle cx="182" cy="212" r="38" fill="#f7ecd7"/>
+      <path d="M206 188 A34 34 0 0 1 214 222" fill="none" stroke="#b23a26" stroke-width="6" stroke-linecap="round"/>
+      <g id="ticks" stroke="#43302a" stroke-linecap="round"></g>
+      <text x="160" y="240" font-family="Archivo,sans-serif" font-size="11" font-weight="700" fill="#43302a">0</text>
+      <text x="196" y="196" font-family="Archivo,sans-serif" font-size="11" font-weight="800" fill="#b23a26">9</text>
+      <text x="182" y="238" text-anchor="middle" font-family="Archivo,sans-serif" font-size="8.5" font-weight="800" letter-spacing="2" fill="#8a6f5c">BAR</text>
+      <g id="needle">
+        <path d="M182 212 L182 182" stroke="#b23a26" stroke-width="4.5" stroke-linecap="round"/>
+      </g>
+      <circle cx="182" cy="212" r="6" fill="#2e2019"/>
+
+      <!-- brand + buttons -->
+      <text x="272" y="204" text-anchor="middle" font-family="Rozha One,serif" font-size="27" letter-spacing="5" fill="#43302a">VELA</text>
+      <text x="272" y="224" text-anchor="middle" font-family="Archivo,sans-serif" font-size="9" font-weight="800" letter-spacing="5" fill="#8a6f5c">UNO</text>
+      <g>
+        <circle cx="240" cy="252" r="12" fill="#3a2c22"/><circle cx="240" cy="252" r="5" fill="#d9cfc0"/>
+        <circle cx="274" cy="252" r="12" fill="#3a2c22"/><path d="M268 252 h12 M274 246 v12" stroke="#d9cfc0" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="308" cy="252" r="12" fill="#3a2c22"/>
+        <circle class="power-light" cx="308" cy="252" r="5.5" fill="#ff8a4d"/>
+      </g>
+
+      <!-- group head + portafilter -->
+      <rect x="194" y="290" width="92" height="34" rx="9" fill="url(#chrome)"/>
+      <rect x="194" y="290" width="92" height="10" rx="5" fill="rgba(255,255,255,.5)"/>
+      <path d="M202 324 L278 324 L267 352 L213 352 Z" fill="url(#chrome)"/>
+      <path d="M222 352 L230 368 M258 352 L250 368" stroke="#6f695f" stroke-width="7" stroke-linecap="round"/>
+      <path d="M270 336 L372 380" stroke="#8a5a33" stroke-width="23" stroke-linecap="round"/>
+      <path d="M278 332 L366 371" stroke="#a9713f" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="376" cy="382" r="13" fill="#2e2019"/>
+
+      <!-- espresso stream -->
+      <path class="stream" d="M229 368 C227 390 231 408 235 428" fill="none" stroke="#7a3d16" stroke-width="5.5" stroke-linecap="round"/>
+      <path class="stream" d="M251 368 C253 390 249 408 245 428" fill="none" stroke="#93501f" stroke-width="5.5" stroke-linecap="round"/>
+
+      <!-- steam wisps -->
+      <g class="steam" stroke="rgba(255,250,240,.9)" stroke-width="5" fill="none" stroke-linecap="round">
+        <path d="M222 414 C214 400 230 392 222 376"/>
+        <path d="M256 414 C248 400 264 392 256 376"/>
+      </g>
+
+      <!-- cup -->
+      <ellipse cx="240" cy="482" rx="74" ry="12" fill="#e9dfcd"/>
+      <ellipse cx="240" cy="478" rx="74" ry="12" fill="#fffaf0"/>
+      <path d="M282 440 C312 444 312 470 280 472" fill="none" stroke="#fffaf0" stroke-width="11" stroke-linecap="round"/>
+      <path d="M195 428 L285 428 L276 470 Q240 483 204 470 Z" fill="#fffaf0"/>
+      <path d="M195 428 L285 428 L283 442 L197 442 Z" fill="rgba(61,35,24,.06)"/>
+      <ellipse class="crema" cx="240" cy="429" rx="45" ry="8.5" fill="#b06a35"/>
+      <ellipse class="crema" cx="226" cy="428" rx="16" ry="4" fill="#d99e5f"/>
+      <text x="240" y="463" text-anchor="middle" font-family="Rozha One,serif" font-size="15" letter-spacing="3" fill="#b23a26">VELA</text>
+
+      <!-- drip tray + feet -->
+      <rect x="126" y="492" width="228" height="27" rx="11" fill="#33261d"/>
+      <g stroke="rgba(247,236,215,.4)" stroke-width="3" stroke-linecap="round">
+        <line x1="152" y1="499" x2="152" y2="512"/><line x1="182" y1="499" x2="182" y2="512"/>
+        <line x1="212" y1="499" x2="212" y2="512"/><line x1="242" y1="499" x2="242" y2="512"/>
+        <line x1="272" y1="499" x2="272" y2="512"/><line x1="302" y1="499" x2="302" y2="512"/>
+        <line x1="330" y1="499" x2="330" y2="512"/>
+      </g>
+      <rect x="140" y="512" width="34" height="18" rx="6" fill="#241a13"/>
+      <rect x="306" y="512" width="34" height="18" rx="6" fill="#241a13"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ============ SCROLLING COPY ============ -->
+<main class="sections" id="sections">
+
+  <section aria-label="Vela Uno espresso machine">
+    <div class="copy left">
+      <span class="eyebrow">Vela Uno · Espresso, perfected</span>
+      <h1>The café just moved into <em>your kitchen.</em></h1>
+      <p>Real 9-bar espresso, velvet milk and crema worth framing — in 45 seconds, half-asleep, still in your pyjamas.</p>
+      <div class="cta-row">
+        <button class="btn btn-red" type="button" data-buy>Make it mine — $449</button>
+        <button class="btn btn-ghost" type="button" data-go="4">Watch it pour</button>
+      </div>
+      <p class="price-tag" style="margin-top:1rem"><s>$549</s> launch price, this month only</p>
+    </div>
+    <div class="scroll-hint">Scroll<i></i></div>
+  </section>
+
+  <section aria-label="The dose">
+    <div class="copy left">
+      <span class="eyebrow">01 · The Dose</span>
+      <h2>18 grams of <em>pure intention.</em></h2>
+      <p>The built-in burr grinder weighs and grinds fresh for every single shot. No stale pods. No guesswork. Just beans, at their loudest.</p>
+    </div>
+  </section>
+
+  <section aria-label="The tamp">
+    <div class="copy right">
+      <span class="eyebrow">02 · The Tamp</span>
+      <h2>Press. Level. <em>No shortcuts.</em></h2>
+      <p>A proper 58&nbsp;mm portafilter and a weighted steel tamper, included in the box. That satisfying press? That's the ritual cafés charge you for.</p>
+    </div>
+  </section>
+
+  <section aria-label="Pressure">
+    <div class="stat right"><b>9 bar</b><span>Extraction pressure</span></div>
+    <div class="copy left">
+      <span class="eyebrow">03 · Pressure</span>
+      <h2>Nine bars. <em>The sweet spot.</em></h2>
+      <p>Too little and it's sour. Too much and it's bitter. Vela holds a steady 9 bars — watch the needle settle exactly where great espresso lives.</p>
+    </div>
+  </section>
+
+  <section aria-label="The pull">
+    <div class="copy right">
+      <span class="eyebrow">04 · The Pull</span>
+      <h2>It pours <em>like honey.</em></h2>
+      <p>Twenty-seven seconds of slow, syrupy extraction under a thick hazelnut crema. This is the shot your local café hopes you never learn to make.</p>
+    </div>
+  </section>
+
+  <section aria-label="Macchiato">
+    <div class="copy left">
+      <span class="eyebrow">05 · Macchiato</span>
+      <h2>Silk, steamed <em>to order.</em></h2>
+      <p>The pro steam wand turns cold milk into glossy micro-foam for macchiatos, lattes and flat whites. Latte art by Friday. Guaranteed-ish.</p>
+    </div>
+  </section>
+
+  <section aria-label="Finishes">
+    <div class="finish-panel">
+      <h2>Four finishes. <em style="font-family:Fraunces,serif;font-style:italic">One forever machine.</em></h2>
+      <div class="finish-name" id="finishName">Terracotta — warm, bold, unmistakable</div>
+      <div class="swatches" role="group" aria-label="Choose a finish">
+        <button class="swatch" type="button" data-finish="cream" aria-pressed="false" aria-label="Cream finish" style="background:#ead9b8"></button>
+        <button class="swatch" type="button" data-finish="sage" aria-pressed="false" aria-label="Sage finish" style="background:#8ba07e"></button>
+        <button class="swatch" type="button" data-finish="terracotta" aria-pressed="true" aria-label="Terracotta finish" style="background:#b23a26"></button>
+        <button class="swatch" type="button" data-finish="charcoal" aria-pressed="false" aria-label="Charcoal finish" style="background:#33302c"></button>
+      </div>
+      <div class="finish-row">
+        <span class="finish-price"><s>$549</s>$449</span>
+        <button class="btn btn-red" type="button" data-buy>Order my Vela</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" aria-label="Order">
+    <div class="copy left">
+      <span class="eyebrow">Vela Uno · $449</span>
+      <h2>Your mornings just got <em>expensive-looking.</em></h2>
+      <p>One machine. Every café drink you love. A countertop that finally earns its keep.</p>
+      <div class="cta-row">
+        <button class="btn btn-red" type="button" data-buy>Order now — $449</button>
+        <button class="btn btn-ghost" type="button" data-go="6">Pick a finish</button>
+      </div>
+      <div class="perks">
+        <span class="perk">Free delivery</span>
+        <span class="perk">2-year warranty</span>
+        <span class="perk">30-day returns</span>
+      </div>
+    </div>
+    <div class="specs">
+      <div><b>58 mm</b><span>Portafilter</span></div>
+      <div><b>45 sec</b><span>Heat-up</span></div>
+      <div><b>1.8 L</b><span>Water tank</span></div>
+      <div><b>19 bar</b><span>Pump</span></div>
+      <div><b>Steam</b><span>Pro wand</span></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo">VELA</div>
+  La Crema · Uno — espresso, perfected at home.<br/>
+  Brewed with obsession. © 2026 Vela Coffee Co.
+</footer>
+
+<!-- ============ ORDER DRAWER ============ -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <button class="drawer-close" id="drawerClose" type="button" aria-label="Close order panel">✕</button>
+  <h3 id="drawerTitle">Almost yours.</h3>
+  <p class="sub">One good decision away from café mornings.</p>
+
+  <div class="order-line">
+    <div class="order-chip" id="orderChip" style="background:#b23a26"></div>
+    <div>
+      <b>Vela Uno Espresso Machine</b>
+      <span id="orderFinish">Finish: Terracotta</span>
+    </div>
+  </div>
+
+  <div class="qty">
+    <button type="button" id="qtyMinus" aria-label="Decrease quantity">−</button>
+    <b id="qtyVal">1</b>
+    <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+    <span>Quantity</span>
+  </div>
+
+  <div class="total-row"><span>Total</span><b id="orderTotal">$449</b></div>
+  <button class="btn btn-red" type="button" id="copyOrder">Copy my order</button>
+  <p class="fine">Copies your order details so you can paste and send them anywhere — WhatsApp, email, wherever you like. Free delivery · 2-year warranty · 30-day returns.</p>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var body = document.body;
+  var machine = document.getElementById('machine');
+  var words = Array.prototype.slice.call(document.querySelectorAll('.word'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('#sections section'));
+  var progress = document.getElementById('progress');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* gauge ticks */
+  var ticks = document.getElementById('ticks');
+  var NS = 'http://www.w3.org/2000/svg';
+  for (var i = 0; i <= 10; i++){
+    var a = (-120 + i * 24) * Math.PI / 180;
+    var r1 = i % 5 === 0 ? 27 : 30, r2 = 34;
+    var line = document.createElementNS(NS, 'line');
+    line.setAttribute('x1', 182 + r1 * Math.sin(a)); line.setAttribute('y1', 212 - r1 * Math.cos(a));
+    line.setAttribute('x2', 182 + r2 * Math.sin(a)); line.setAttribute('y2', 212 - r2 * Math.cos(a));
+    line.setAttribute('stroke-width', i % 5 === 0 ? 3 : 1.8);
+    ticks.appendChild(line);
+  }
+
+  /* scene keyframes: x(vw) y(vh) scale rotate scaleX  + background colour */
+  var scenes = [
+    { x:0,   y:1,   s:1,    r:0,  sx:1,   bg:[242,228,203] },
+    { x:24,  y:0,   s:.84,  r:-3, sx:.82, bg:[179,74,48]  },
+    { x:-23, y:0,   s:.9,   r:3,  sx:.85, bg:[233,217,189]},
+    { x:13,  y:24,  s:2.05, r:0,  sx:1,   bg:[34,68,52]   },
+    { x:-22, y:1,   s:1.02, r:-2, sx:.94, bg:[142,47,34]  },
+    { x:25,  y:0,   s:.78,  r:4,  sx:.85, bg:[240,201,168]},
+    { x:0,   y:-13, s:.92,  r:0,  sx:1,   bg:[242,228,203]},
+    { x:0,   y:-7,  s:1.05, r:0,  sx:1,   bg:[38,32,29]   }
+  ];
+  var scenesMobile = [
+    { x:0,   y:-17, s:.9,  r:0,  sx:1,   bg:[242,228,203] },
+    { x:0,   y:9,   s:.78, r:-3, sx:.85, bg:[179,74,48]  },
+    { x:-14, y:-13, s:.86, r:3,  sx:.86, bg:[233,217,189]},
+    { x:5,   y:-4,  s:1.48,r:0,  sx:1,   bg:[34,68,52]   },
+    { x:0,   y:-12, s:.96, r:-2, sx:.95, bg:[142,47,34]  },
+    { x:0,   y:10,  s:.74, r:4,  sx:.86, bg:[240,201,168]},
+    { x:0,   y:-17, s:.88, r:0,  sx:1,   bg:[242,228,203]},
+    { x:0,   y:-21, s:.84, r:0,  sx:1,   bg:[38,32,29]   }
+  ];
+
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function smooth(t){ return t * t * (3 - 2 * t); }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  var current = -1;
+  function render(){
+    var vh = window.innerHeight || 1;
+    var max = vh * (scenes.length - 1);
+    var p = clamp(window.scrollY / vh, 0, scenes.length - 1);
+    if (reduced) p = Math.round(p);
+    var i = Math.min(Math.floor(p), scenes.length - 2);
+    var t = smooth(clamp(p - i, 0, 1));
+    var list = window.innerWidth <= 680 ? scenesMobile : scenes;
+    var A = list[i], B = list[i + 1];
+
+    var x  = lerp(A.x, B.x, t),  y = lerp(A.y, B.y, t);
+    var s  = lerp(A.s, B.s, t),  r = lerp(A.r, B.r, t), sx = lerp(A.sx, B.sx, t);
+    machine.style.transform =
+      'translate(' + x + 'vw,' + y + 'vh) rotate(' + r + 'deg) scale(' + s + ') scaleX(' + sx + ')';
+
+    var bg = A.bg.map(function(c, k){ return Math.round(lerp(c, B.bg[k], t)); });
+    body.style.background = 'rgb(' + bg.join(',') + ')';
+
+    words.forEach(function(w, k){
+      var d = Math.abs(p - k);
+      var o = clamp(1 - d * 1.6, 0, 1);
+      w.style.opacity = o;
+      w.style.transform = 'translate(-50%,-50%) translateY(' + ((k - p) * 9) + 'vh) scale(' + (1 + d * .06) + ')';
+    });
+
+    progress.style.width = (max ? (window.scrollY / max) * 100 : 0) + '%';
+
+    var active = clamp(Math.round(p), 0, scenes.length - 1);
+    if (active !== current){
+      current = active;
+      body.setAttribute('data-s', active);
+      dots.forEach(function(d, k){ d.classList.toggle('on', k === active); });
+    }
+  }
+
+  /* dots */
+  var dotsWrap = document.getElementById('dots');
+  var labels = ['Intro','The Dose','The Tamp','Pressure','The Pull','Macchiato','Finishes','Order'];
+  var dots = labels.map(function(label, k){
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', 'Go to ' + label);
+    b.innerHTML = '<i></i>';
+    b.addEventListener('click', function(){ goTo(k); });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function goTo(k){
+    var el = sections[k];
+    if (!el) return;
+    window.scrollTo({ top: el.offsetTop, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  document.querySelectorAll('[data-go]').forEach(function(b){
+    b.addEventListener('click', function(){ goTo(parseInt(b.getAttribute('data-go'), 10)); });
+  });
+
+  var ticking = false;
+  function onScroll(){
+    if (!ticking){
+      ticking = true;
+      requestAnimationFrame(function(){ render(); ticking = false; });
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  render();
+
+  /* ---------- finishes ---------- */
+  var finishes = {
+    cream:      { label:'Cream — soft, bright, timeless',            m:'#ead9b8', dark:'#c9ae7e', light:'#f7ecd2', chip:'#ead9b8' },
+    sage:       { label:'Sage — calm green, kitchen-garden energy',  m:'#8ba07e', dark:'#65795a', light:'#a9bda0', chip:'#8ba07e' },
+    terracotta: { label:'Terracotta — warm, bold, unmistakable',     m:'#b23a26', dark:'#8e2c1c', light:'#cf5a3e', chip:'#b23a26' },
+    charcoal:   { label:'Charcoal — quiet, serious, all business',   m:'#33302c', dark:'#201e1b', light:'#4d4944', chip:'#33302c' }
+  };
+  var finishName = document.getElementById('finishName');
+  var orderFinish = document.getElementById('orderFinish');
+  var orderChip = document.getElementById('orderChip');
+  var chosen = 'terracotta';
+
+  document.querySelectorAll('.swatch').forEach(function(sw){
+    sw.addEventListener('click', function(){
+      chosen = sw.getAttribute('data-finish');
+      var f = finishes[chosen];
+      document.documentElement.style.setProperty('--m', f.m);
+      document.documentElement.style.setProperty('--m-dark', f.dark);
+      document.documentElement.style.setProperty('--m-light', f.light);
+      finishName.textContent = f.label;
+      orderFinish.textContent = 'Finish: ' + chosen.charAt(0).toUpperCase() + chosen.slice(1);
+      orderChip.style.background = f.chip;
+      document.querySelectorAll('.swatch').forEach(function(o){
+        o.setAttribute('aria-pressed', o === sw ? 'true' : 'false');
+      });
+    });
+  });
+
+  /* ---------- order drawer ---------- */
+  var drawer = document.getElementById('drawer');
+  var scrim = document.getElementById('scrim');
+  var toast = document.getElementById('toast');
+  var qty = 1, PRICE = 449;
+  var qtyVal = document.getElementById('qtyVal');
+  var orderTotal = document.getElementById('orderTotal');
+  var lastFocus = null;
+
+  function updateQty(){
+    qtyVal.textContent = qty;
+    orderTotal.textContent = '$' + (PRICE * qty).toLocaleString('en-US');
+  }
+  document.getElementById('qtyMinus').addEventListener('click', function(){ qty = Math.max(1, qty - 1); updateQty(); });
+  document.getElementById('qtyPlus').addEventListener('click', function(){ qty = Math.min(9, qty + 1); updateQty(); });
+
+  function openDrawer(){
+    lastFocus = document.activeElement;
+    drawer.classList.add('open'); scrim.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.getElementById('drawerClose').focus();
+  }
+  function closeDrawer(){
+    drawer.classList.remove('open'); scrim.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.querySelectorAll('[data-buy]').forEach(function(b){ b.addEventListener('click', openDrawer); });
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeDrawer(); });
+
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 3400);
+  }
+
+  document.getElementById('copyOrder').addEventListener('click', function(){
+    var name = chosen.charAt(0).toUpperCase() + chosen.slice(1);
+    var text = 'Hi! I would like to order the Vela Uno espresso machine.\n' +
+               'Finish: ' + name + '\nQuantity: ' + qty +
+               '\nTotal: $' + (PRICE * qty).toLocaleString('en-US') +
+               '\nPlease confirm delivery details. Thank you!';
+    function done(){ showToast('Order copied — paste it anywhere to send it.'); closeDrawer(); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { showToast('Copy did not work here — your order: ' + name + ' × ' + qty + ', $' + (PRICE * qty)); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  updateQty();
+})();
+</script>
+</body>
+</html>
